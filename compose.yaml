@@ -32,12 +32,13 @@ services:
         "npx",
         "nodemon",
         "--inspect=0.0.0.0:9229",
+        "--",
         "src/index.js",
-        "-h",
+        "--host",
         "0.0.0.0",
-        "-p",
+        "--port",
         "8080",
-        "-d",
+        "--photos-dir",
         "./photos",
       ]
     depends_on:
