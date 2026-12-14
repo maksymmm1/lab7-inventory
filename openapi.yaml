@@ -1,0 +1,233 @@
+openapi: 3.0.3
+info:
+  title: Inventory API
+  description: |
+    Сервіс інвентаризації (лаб. №7).
+    HTML-форми: GET/POST /register, GET /search.
+    JSON API: /api/items.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+
+tags:
+  - name: forms
+  - name: items
+  - name: health
+
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: OK
+        "503":
+          description: Database down
+
+  /register:
+    get:
+      tags: [forms]
+      summary: HTML registration form
+      responses:
+        "200":
+          description: HTML form
+          content:
+            text/html:
+              schema:
+                type: string
+    post:
+      tags: [forms]
+      summary: Register item via multipart form
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [inventory_name]
+              properties:
+                inventory_name:
+                  type: string
+                description:
+                  type: string
+                photo:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Created (HTML result page)
+        "400":
+          description: Missing name or invalid photo
+
+  /search:
+    get:
+      tags: [forms]
+      summary: Search form or result
+      parameters:
+        - name: id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: includePhoto
+          in: query
+          schema:
+            type: string
+            enum: ["true", "on", "1"]
+      responses:
+        "200":
+          description: Form (no id) or HTML result
+        "404":
+          description: Item not found
+
+  /api/items:
+    get:
+      tags: [items]
+      summary: List all items
+      responses:
+        "200":
+          description: Array of items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Item"
+
+  /api/items/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ItemId"
+    get:
+      tags: [items]
+      summary: Get one item
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "404":
+          description: Not found
+    patch:
+      tags: [items]
+      summary: Update name and/or description
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchItem"
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "400":
+          description: Invalid body
+        "404":
+          description: Not found
+    delete:
+      tags: [items]
+      summary: Delete item and photo
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+
+  /api/items/{id}/photo:
+    parameters:
+      - $ref: "#/components/parameters/ItemId"
+    get:
+      tags: [items]
+      summary: Get photo as image
+      responses:
+        "200":
+          description: Image bytes
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Item or photo missing
+    put:
+      tags: [items]
+      summary: Replace photo
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+        "400":
+          description: Invalid or missing file
+        "404":
+          description: Item not found
+
+components:
+  parameters:
+    ItemId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    Item:
+      type: object
+      required: [id, name, description, hasPhoto, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        hasPhoto:
+          type: boolean
+        photoUrl:
+          type: string
+          format: uri
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    PatchItem:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+        details:
+          type: string
