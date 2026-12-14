@@ -1,0 +1,6 @@
+node_modules/
+.env
+photos/*
+!photos/.gitkeep
+*.log
+.DS_Store

@@ -1,0 +1,49 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: inventory
+      POSTGRES_PASSWORD: secretpassword
+      POSTGRES_DB: inventory
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inventory -d inventory"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+      - "9229:9229"
+    environment:
+      DATABASE_URL: postgres://inventory:secretpassword@db:5432/inventory
+      NODE_ENV: development
+    volumes:
+      - ./src:/app/src
+      - ./public:/app/public
+      - ./openapi.yaml:/app/openapi.yaml
+      - ./photos:/app/photos
+    command:
+      [
+        "npx",
+        "nodemon",
+        "--inspect=0.0.0.0:9229",
+        "src/index.js",
+        "-h",
+        "0.0.0.0",
+        "-p",
+        "8080",
+        "-d",
+        "./photos",
+      ]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
